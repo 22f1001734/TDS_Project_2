@@ -1,0 +1,42 @@
+Path to data file: uploads/73cd57eb-d886-4973-a8ac-d6572f3b0ee3/data.csv
+
+df.info():
+<class 'pandas.core.frame.DataFrame'>
+RangeIndex: 50 entries, 0 to 49
+Data columns (total 10 columns):
+ #   Column                     Non-Null Count  Dtype  
+---  ------                     --------------  -----  
+ 0   Rank                       50 non-null     int64  
+ 1   Peak                       50 non-null     object 
+ 2   Title                      50 non-null     object 
+ 3   Worldwide gross            50 non-null     object 
+ 4   Year                       50 non-null     int64  
+ 5   Ref                        50 non-null     object 
+ 6   Worldwide gross (Numeric)  45 non-null     float64
+ 7   Year (Numeric)             50 non-null     int64  
+ 8   Rank (Numeric)             50 non-null     int64  
+ 9   Peak (Numeric)             45 non-null     float64
+dtypes: float64(2), int64(4), object(4)
+memory usage: 4.0+ KB
+
+Column Names:
+- Rank
+- Peak
+- Title
+- Worldwide gross
+- Year
+- Ref
+- Worldwide gross (Numeric)
+- Year (Numeric)
+- Rank (Numeric)
+- Peak (Numeric)
+
+df.head():
+   Rank Peak                     Title  Worldwide gross  Year          Ref  Worldwide gross (Numeric)  Year (Numeric)  Rank (Numeric)  Peak (Numeric)
+0     1    1                    Avatar   $2,923,706,026  2009   [# 1][# 2]               2.923706e+09            2009               1    2.923706e+09
+1     2    1         Avengers: Endgame   $2,797,501,328  2019   [# 3][# 4]               2.797501e+09            2019               2    2.797501e+09
+2     3    3  Avatar: The Way of Water   $2,320,250,281  2022   [# 5][# 6]               2.320250e+09            2022               3    2.320250e+09
+3     4    1                   Titanic  T$2,257,844,554  1997   [# 7][# 8]                        NaN            1997               4             NaN
+4     5    5                  Ne Zha 2   $2,212,300,000  2025  [# 9][# 10]               2.212300e+09            2025               5    2.212300e+09
+
+ANSWER_FORMAT: JSON

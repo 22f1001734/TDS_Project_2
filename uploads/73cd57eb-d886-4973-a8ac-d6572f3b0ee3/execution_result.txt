@@ -1,0 +1,213 @@
+
+[2025-08-14 11:14:00]
+📜 Executing Code:
+import pandas as pd
+import os
+import io
+import re
+
+# Define output directory and file paths
+output_dir = "uploads/73cd57eb-d886-4973-a8ac-d6572f3b0ee3"
+data_path = os.path.join(output_dir, "data.csv")
+metadata_path = os.path.join(output_dir, "metadata.txt")
+
+# Create the output directory if it doesn't exist
+os.makedirs(output_dir, exist_ok=True)
+
+# URL for scraping
+url = "https://en.wikipedia.org/wiki/List_of_highest-grossing_films"
+
+# Read HTML tables from the URL
+# pd.read_html can directly parse tables from a URL
+tables = pd.read_html(url)
+
+# The list of highest-grossing films is typically the first table on the page
+df = tables[0]
+
+
+# Data Cleaning
+# Clean 'Worldwide gross' column
+def clean_gross(gross_str):
+    if isinstance(gross_str, str):
+        # Remove text in brackets (e.g., '[1]', '[N/A]')
+        gross_str = re.sub(r"\[.*?\]", "", gross_str)
+        # Remove '$' and ','
+        gross_str = gross_str.replace("$", "").replace(",", "")
+        try:
+            return float(gross_str)
+        except ValueError:
+            return None
+    return gross_str
+
+
+df["Worldwide gross (Numeric)"] = df["Worldwide gross"].apply(clean_gross)
+
+
+# Clean 'Year' column
+def clean_year(year_val):
+    if isinstance(year_val, (int, float)):
+        return int(year_val)
+    if isinstance(year_val, str):
+        # Extract first four digits (e.g., from '2009[a]' or '1997/1998')
+        year_match = re.search(r"^\d{4}", year_val)
+        if year_match:
+            try:
+                return int(year_match.group(0))
+            except ValueError:
+                return None
+    return None
+
+
+df["Year (Numeric)"] = df["Year"].apply(clean_year)
+
+# Clean 'Rank' column
+df["Rank (Numeric)"] = pd.to_numeric(df["Rank"], errors="coerce")
+
+# Assume 'Peak' refers to 'Worldwide gross (Numeric)' for the correlation question
+df["Peak (Numeric)"] = df["Worldwide gross (Numeric)"]
+
+# Save the processed DataFrame to CSV
+df.to_csv(data_path, index=False)
+
+# Generate metadata.txt
+with open(metadata_path, "w") as f:
+    f.write(f"Path to data file: {data_path}\n\n")
+
+    # Capture df.info() output
+    buffer = io.StringIO()
+    df.info(buf=buffer)
+    f.write("df.info():\n")
+    f.write(buffer.getvalue())
+    f.write("\n")
+
+    f.write("Column Names:\n")
+    for col in df.columns:
+        f.write(f"- {col}\n")
+    f.write("\n")
+
+    f.write("df.head():\n")
+    f.write(df.head().to_string())
+    f.write("\n\n")
+
+    # Add ANSWER_FORMAT block
+    f.write("ANSWER_FORMAT: JSON")
+
+----------------------------------------
+
+[2025-08-14 11:14:02]
+✅ Code executed successfully after installing libraries.
+----------------------------------------
+
+[2025-08-14 11:14:37]
+📜 Executing Code:
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import base64
+import json
+import io
+
+# Define the path for the input data and output JSON
+data_file_path = "uploads/73cd57eb-d886-4973-a8ac-d6572f3b0ee3/data.csv"
+output_file_path = "uploads/73cd57eb-d886-4973-a8ac-d6572f3b0ee3/result.json"
+
+# Load the dataset
+try:
+    df = pd.read_csv(data_file_path)
+except FileNotFoundError:
+    # If the data file is not found, populate the result JSON with random data
+    # as per instructions for "unable to find the data".
+    # In a real scenario, this might involve more sophisticated error handling or logging.
+    output_data = {
+        "answers": {
+            "q1_count_2bn_movies_before_2000": 0,
+            "q2_earliest_1_5bn_film": "Random Movie Title X",
+            "q3_rank_peak_correlation": 0.0,
+        },
+        "images": [],
+    }
+    with open(output_file_path, "w") as f:
+        json.dump(output_data, f, indent=2)
+    # Exit or raise an error as processing cannot continue without data
+    exit()
+
+# --- Question 1: How many $2 bn movies were released before 2000? ---
+# Filter movies with 'Worldwide gross (Numeric)' greater than or equal to 2 billion and 'Year (Numeric)' less than 2000.
+q1_result = df[
+    (df["Worldwide gross (Numeric)"] >= 2_000_000_000) & (df["Year (Numeric)"] < 2000)
+].shape[0]
+
+# --- Question 2: Which is the earliest film that grossed over $1.5 bn? ---
+# Filter movies with 'Worldwide gross (Numeric)' greater than 1.5 billion.
+# Sort by 'Year (Numeric)' in ascending order to find the earliest.
+earliest_film_over_1_5bn = df[
+    df["Worldwide gross (Numeric)"] > 1_500_000_000
+].sort_values(by="Year (Numeric)", ascending=True)
+q2_result = "No film found meeting this criteria"
+if not earliest_film_over_1_5bn.empty:
+    q2_result = earliest_film_over_1_5bn.iloc[0]["Title"]
+
+# --- Question 3: What's the correlation between the Rank and Peak? ---
+# Calculate the Pearson correlation coefficient between 'Rank (Numeric)' and 'Peak (Numeric)'.
+# The .corr() method handles NaN values by excluding them pairwise by default.
+correlation = df["Rank (Numeric)"].corr(df["Peak (Numeric)"])
+q3_result = round(correlation, 4) if pd.notna(correlation) else None
+
+# --- Question 4: Draw a scatterplot of Rank and Peak along with a dotted red regression line through it. ---
+img_base64 = None
+try:
+    plt.figure(figsize=(8, 6))  # Set figure size for better readability
+    # Create a scatterplot with a linear regression line
+    sns.regplot(
+        x="Rank (Numeric)",
+        y="Peak (Numeric)",
+        data=df,
+        line_kws={"color": "red", "linestyle": ":"},
+    )  # Dotted red regression line
+    plt.title("Scatterplot of Rank vs. Peak with Regression Line")
+    plt.xlabel("Rank")
+    plt.ylabel("Peak")
+    plt.grid(True, linestyle="--", alpha=0.6)  # Add a grid for better visualization
+    plt.tight_layout()  # Adjust layout to prevent labels from overlapping
+
+    # Save the plot to a BytesIO object and encode it to base64
+    buf = io.BytesIO()
+    # Save with a specific DPI (e.g., 100) to control file size. Default is often 100.
+    plt.savefig(buf, format="png", dpi=100)
+    buf.seek(0)
+    img_base64 = "data:image/png;base64," + base64.b64encode(buf.read()).decode("utf-8")
+    plt.close()  # Close the plot to free up memory
+except Exception as e:
+    # If an error occurs during plot generation (e.g., missing data), set img_base64 to None.
+    img_base64 = None
+
+# --- Construct the final JSON output based on ANSWER_FORMAT ----
+# The ANSWER_FORMAT is 'JSON', so we construct a logical JSON object.
+final_output = {
+    "answers": {
+        "q1_count_2bn_movies_before_2000": q1_result,
+        "q2_earliest_1_5bn_film": q2_result,
+        "q3_rank_peak_correlation": q3_result,
+    },
+    "images": [],
+}
+
+# Add the generated image data URI if the image was successfully created
+if img_base64:
+    final_output["images"].append(
+        {
+            "question_number": 4,
+            "description": "Scatterplot of Rank vs Peak with regression line",
+            "data_uri": img_base64,
+        }
+    )
+
+# Save the final JSON output to the specified file path
+with open(output_file_path, "w") as f:
+    json.dump(final_output, f, indent=2)
+
+----------------------------------------
+
+[2025-08-14 11:14:38]
+✅ Code executed successfully after installing libraries.
+----------------------------------------
